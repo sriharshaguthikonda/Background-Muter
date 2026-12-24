@@ -418,6 +418,26 @@ namespace WinBGMuter.Controller
             Interlocked.Exchange(ref _cooldownDeadlineMs, newDeadline);
         }
 
+        private async Task WaitForCooldownAsync()
+        {
+            // Wait until deadline has passed with no newer activity.
+            // If another activity arrives, its reset pushes the deadline out.
+            while (true)
+            {
+                var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                var remaining = Interlocked.Read(ref _cooldownDeadlineMs) - nowMs;
+
+                if (remaining <= 0)
+                {
+                    break;
+                }
+
+                // Sleep the smaller of remaining or the cooldown to stay responsive to resets.
+                var delay = (int)Math.Min(remaining, _pauseCooldownMs);
+                await Task.Delay(delay).ConfigureAwait(false);
+            }
+        }
+
         private bool IsTargetAppSession(MediaSessionInfo session)
         {
             var appId = session.AppId?.ToLowerInvariant() ?? string.Empty;
