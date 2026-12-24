@@ -133,6 +133,14 @@ namespace WinBGMuter.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string IgnoredAudioSources {
+            get { return ((string)(this["IgnoredAudioSources"])); }
+            set { this["IgnoredAudioSources"] = value; }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("7000")]
         public int PauseCooldownMs {
             get {

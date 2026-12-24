@@ -22,6 +22,13 @@ namespace WinBGMuter.Controller
         private readonly ActionPolicyEngine _policyEngine;
         private readonly PlaybackStateStore _stateStore;
         private readonly Func<bool>? _isExternalMediaPlaying;
+        private string _ignoredAudioSources = string.Empty;
+
+        public string IgnoredAudioSources
+        {
+            get => Volatile.Read(ref _ignoredAudioSources);
+            set => Volatile.Write(ref _ignoredAudioSources, value ?? string.Empty);
+        }
 
         private bool _enabled = true;
         private bool _autoPlaySpotify = false;
@@ -169,10 +176,8 @@ namespace WinBGMuter.Controller
                     return;
                 }
 
-                // Check if any other app is currently playing
-                var otherPlaying = sessions.Any(s =>
-                    s.PlaybackState == MediaPlaybackState.Playing &&
-                    !IsTargetAppSession(s));
+                var blockers = AudioSourcePolicy.GetBlockingSessions(sessions, IsTargetAppSession, IgnoredAudioSources);
+                var otherPlaying = blockers.Count > 0;
                 var externalPlaying = _isExternalMediaPlaying?.Invoke() ?? false;
                 if (externalPlaying)
                 {
@@ -193,15 +198,16 @@ namespace WinBGMuter.Controller
                         if (result == MediaControlResult.Success)
                         {
                             _autoPlayAppPausedByUs = true;
-                            LoggingEngine.LogLine($"[AutoPlay] Paused {_autoPlayAppName} (other app started playing)",
+                            LoggingEngine.LogLine($"[AutoPlay] Paused {_autoPlayAppName}; sources: {string.Join(", ", blockers.Select(s => AudioSourcePolicy.GetIdentity(s) ?? "(unknown)"))}; browser={externalPlaying}",
                                 category: LoggingEngine.LogCategory.MediaControl);
                         }
                     }
                 }
                 else
                 {
-                    // Wait until the cooldown window has been quiet
-                    await WaitForCooldownAsync().ConfigureAwait(false);
+                    // Recheck current playback each tick during cooldown.
+                    if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < Interlocked.Read(ref _cooldownDeadlineMs))
+                        return;
 
                     // No other app is playing - resume target app if it's not playing
                     if (targetSession.PlaybackState != MediaPlaybackState.Playing)

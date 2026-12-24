@@ -54,6 +54,7 @@ namespace WinBGMuter
                 _pauseSettings.PauseCooldownMs,
                 () => _browserCoordinator?.IsAnyTabPlaying ?? false);
 
+            _appController.IgnoredAudioSources = Properties.Settings.Default.IgnoredAudioSources;
             _appController.Enabled = _pauseSettings.Enabled;
 
             // Ensure autoplay monitor starts even when Pause on Unfocus is disabled
@@ -154,7 +155,12 @@ namespace WinBGMuter
             innerPanel.Controls.Add(_pauseOnUnfocusCheckbox);
             innerPanel.Controls.Add(_autoPlaySpotifyCheckbox);
             innerPanel.Controls.Add(cooldownLabel);
-            innerPanel.Controls.Add(_pauseCooldownNumeric);
+            var cooldownRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+            cooldownRow.Controls.Add(_pauseCooldownNumeric);
+            var ignoreButton = new Button { Text = "Ignore audio sources…", AutoSize = true };
+            ignoreButton.Click += (s, e) => ShowIgnoredAudioSources();
+            cooldownRow.Controls.Add(ignoreButton);
+            innerPanel.Controls.Add(cooldownRow);
 
             _pauseSettingsGroupBox.Controls.Add(innerPanel);
 
@@ -181,6 +187,9 @@ namespace WinBGMuter
             var insertIndex = Math.Max(0, TrayContextMenu.Items.Count - 2);
             TrayContextMenu.Items.Insert(insertIndex, new ToolStripSeparator());
             TrayContextMenu.Items.Insert(insertIndex + 1, enableToggle);
+            var ignoreItem = new ToolStripMenuItem("Ignore audio sources…");
+            ignoreItem.Click += (s, e) => ShowIgnoredAudioSources();
+            TrayContextMenu.Items.Insert(insertIndex + 2, ignoreItem);
         }
 
         private void OnPauseOnUnfocusToggled(bool enabled)
