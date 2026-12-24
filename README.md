@@ -112,6 +112,9 @@ Open extension options (right-click icon → Options):
 * Developer note: native messaging uses length-prefixed stdin/stdout; avoid any other reads from stdin in the host process.
 * Logs are stored at `%LOCALAPPDATA%\Background Muter\Logs\bgmuter-YYYY-MM-DD.log`.
 
+# Ignore audio sources (autoplay)
+Open **Audio Control → Ignore audio sources…** (also in the tray menu), start your audio streamer, refresh the list and check its Windows media-session identity. Apply saves the selection immediately in the existing portable settings file. Unchecked or unknown sources still count as playback; the browser coordinator remains independent. This is separate from Never Mute, which protects the selected app itself. If a streamer has no Windows media session, inspect the log to determine which control path is involved.
+
 # Existing UI (classic)
 * Run **WinBGMuter.exe**. The application will automatically start muting background processes with default settings.
 * To add/remove exceptions: use the “Mute Exceptions” box or the “Mute Exception Changer” lists.
